@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Docker POC: Name List</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 2rem auto; padding: 1rem; }
+        input, button { padding: 0.5rem; margin-top: 1rem; }
+        ul { list-style: none; padding: 0; }
+        li { background: #f4f4f4; margin: 0.5rem 0; padding: 0.5rem; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <h1>Welcome to the DevOps Session</h1>
+    <div>
+        <input type="text" id="personName" placeholder="Your name please">
+        <button onclick="addPerson()">Register</button>
+    </div>
+    <ul id="personList"></ul>
+
+    <script>
+        // ✅ FIXED: Changed URL to /api/people
+        const API_URL = 'http://localhost:5000/api/people';
+
+        // ✅ FIXED: Renamed function to loadPeople
+        async function loadPeople() {
+            const res = await fetch(API_URL);
+            const people = await res.json();
+            const list = document.getElementById('personList');
+            
+            if (people.length === 0) {
+                list.innerHTML = '<li>No names registered yet.</li>';
+                return;
+            }
+
+            // ✅ FIXED: Correctly map the data (id, name, created_at)
+            list.innerHTML = people.map(p => `<li>${p.name} (ID: ${p.id})</li>`).join('');
+        }
+
+        // ✅ FIXED: Renamed function to addPerson
+        async function addPerson() {
+            const name = document.getElementById('personName').value;
+            if (!name) return;
+            
+            const res = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name })
+            });
+
+            if (res.ok) {
+                document.getElementById('personName').value = '';
+                loadPeople();
+            } else {
+                alert("Failed to register. Check console for details.");
+                console.error("API Error:", await res.text());
+            }
+        }
+
+        // Load people on page load
+        loadPeople();
+        // Refresh every 5 seconds to show live updates
+        setInterval(loadPeople, 5000);
+    </script>
+</body>
+</html>
